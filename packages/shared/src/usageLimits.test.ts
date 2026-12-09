@@ -16,6 +16,7 @@ import {
   collectHttpQuotaSources,
   collectLimitAccounts,
   collectLimitPools,
+  httpQuotaPool,
   elapsedShare,
   exhaustedUsageWindow,
   paceOf,
@@ -609,6 +610,15 @@ describe("pools", () => {
     const sources = collectHttpQuotaSources(input);
     expect(sources.map((quotaSource) => quotaSource.label)).toEqual(labels);
     expect(sources.at(-1)?.quotaAccounts?.[0]?.label).toBe("2026-09-03T11:30:00.000Z");
+    const latest = sources.at(-1)!;
+    const pool = httpQuotaPool(latest, latest.quotaAccounts![0]!, now);
+    expect(pool.windows[0]).toMatchObject({
+      label: "Session",
+      remainingPercent: 60,
+      paceRemainingPercent: 40,
+      resets: [{ at: Date.parse(window.resetsAt), restoresPercent: 40 }],
+      columns: [{ account: { displayName: "2026-09-03T11:30:00.000Z", redeem: null } }],
+    });
   });
 
   it("names a failed account of a hub shared by two environments once", () => {

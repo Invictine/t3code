@@ -1,11 +1,13 @@
 import {
   type EnvironmentId,
+  type HttpQuotaAccount,
   type ModelSelection,
   type ServerSettings,
   type ProjectId,
   resolveProjectProviderInstanceEnabled,
   type UsageLimitsReport,
   type ProviderInstanceId,
+  ProviderDriverKind,
   type ProviderConsumeResetCreditInput,
   type ServerProviderSlashCommand,
   isProviderAvailable,
@@ -546,6 +548,27 @@ export interface LimitPool {
   readonly driver: ServerProvider["driver"];
   readonly accounts: readonly LimitAccount[];
   readonly windows: readonly LimitPoolWindow[];
+}
+
+export function httpQuotaPool(
+  source: Pick<UsageLimitSourceSnapshot, "label" | "checkedAt"> & { readonly key: string },
+  quota: typeof HttpQuotaAccount.Type,
+  now: number,
+) {
+  const account: LimitAccount = {
+    key: JSON.stringify([source.key, quota.id]),
+    driver: ProviderDriverKind.make("http"),
+    displayName: quota.label,
+    email: undefined,
+    plan: undefined,
+    accentColor: undefined,
+    environments: [],
+    sourceLabel: source.label,
+    redeem: null,
+    limits: { checkedAt: source.checkedAt, windows: quota.windows },
+  };
+  const accounts = [account] as const;
+  return { driver: account.driver, accounts, windows: poolWindows(accounts, now) };
 }
 
 function hasDuplicateCursorTotal(pool: LimitPool): boolean {
